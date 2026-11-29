@@ -52,6 +52,6 @@ jobs:
           merge-multiple: true
       - uses: actions/upload-artifact@v4
         with:
-          name: In.Companion-v26.11.29.01-App-Store-Screenshots
+          name: In.Companion-v26.11.29.02-App-Store-Screenshots
           path: screenshots
           if-no-files-found: error

@@ -85,7 +85,7 @@ capture_device() {
 
     mkdir -p "$output_dir/$folder"
     sleep 12
-    for capture in 01-switching 02-cues 03-disconnected 04-full-screen 05-servers; do
+    for capture in 01-switching 02-cues 03-disconnected 04-full-screen 05-audio; do
         scene=${capture#*-}
         SIMCTL_CHILD_INCOMPANION_SCREENSHOT_SCENE="$scene" \
             xcrun simctl launch --terminate-running-process "$active_device" "$bundle_id"

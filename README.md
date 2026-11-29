@@ -1,4 +1,4 @@
-# In.Companion v26.11.29.01
+# In.Companion v26.11.29.02
 
 Native iPhone and iPad control surface for Bitfocus Companion 4.3 or later.
 
@@ -56,4 +56,4 @@ Codemagic uses the `ios-release` workflow, App Store Connect integration `In.Syn
 
 ## App Store screenshots
 
-The GitHub Actions build captures five unframed screenshots per platform: vision switching, live cues, the disconnected 8 × 4 grid, full-screen controls and the server picker. Its artifact contains iPhone 1206 × 2622 and iPad 2064 × 2752 JPEGs in separate folders. The capture uses the actual SwiftUI interface with representative Companion artwork and server names available only in the debug screenshot build. Codemagic release builds exclude that data.
+The GitHub Actions build captures five unframed screenshots per platform: vision switching, live cues, the disconnected 8 × 4 grid, full-screen controls and audio mixing. Each view shows an 8 × 4 grid. Its artifact contains iPhone 1206 × 2622 and iPad 2064 × 2752 JPEGs in separate folders. The capture uses the actual SwiftUI interface with representative Companion artwork and server names available only in the debug screenshot build. Codemagic release builds exclude that data.

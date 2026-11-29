@@ -71,6 +71,8 @@ final class Satellite: ObservableObject {
 
     #if DEBUG && APP_STORE_SCREENSHOTS
     func loadScreenshot(_ scene: AppStoreScreenshot) {
+        configuration = SurfaceConfiguration(bonjourName: scene.serverName,
+                                             columns: AppStoreScreenshot.columns, rows: AppStoreScreenshot.rows)
         images = scene.makeArtwork()
         stage = .connected
     }
