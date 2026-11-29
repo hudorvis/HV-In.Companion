@@ -1,4 +1,4 @@
-# In.Companion v26.11.29.02
+# In.Companion v26.11.29.03
 
 Native iPhone and iPad control surface for Bitfocus Companion 4.3 or later.
 
