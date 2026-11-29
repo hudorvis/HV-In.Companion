@@ -53,8 +53,9 @@ struct SurfaceView: View {
                         .accessibilityHidden(fullScreen)
                 }
                 GeometryReader { geometry in
-                    let columns = activeProfile == nil ? 5 : satellite.configuration?.columns ?? 5
-                    let rows = activeProfile == nil ? 3 : satellite.configuration?.rows ?? 3
+                    let connected = satellite.connected
+                    let columns = connected ? satellite.configuration?.columns ?? 5 : 8
+                    let rows = connected ? satellite.configuration?.rows ?? 3 : 4
                     let grid = DeckLayout(size: geometry.size, columns: columns, rows: rows,
                                           corner: compactFullScreen ? Self.cornerSize : 0,
                                           centerOffset: centerOffset)
@@ -63,7 +64,7 @@ struct SurfaceView: View {
                             HStack(spacing: grid.gap) {
                                 ForEach(0..<columns, id: \.self) { column in
                                     let index = row * columns + column
-                                    DeckKey(image: satellite.images[index],
+                                    DeckKey(image: connected ? satellite.images[index] : nil,
                                             enabled: satellite.inputReady && !showServers && phase == .active,
                                             down: satellite.held.contains(index) || satellite.remoteHeld.contains(index),
                                             haptics: haptics, title: "Companion key \(row + 1), \(column + 1)") { down in
@@ -129,6 +130,7 @@ struct SurfaceView: View {
         .onAppear {
             #if DEBUG && APP_STORE_SCREENSHOTS
             if let scene = AppStoreScreenshot.current {
+                guard scene != .disconnected else { return }
                 if scene == .servers {
                     activeService = discovery.loadScreenshotServers()
                     showServers = true

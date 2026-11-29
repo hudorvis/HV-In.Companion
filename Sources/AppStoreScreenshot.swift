@@ -2,7 +2,7 @@
 import UIKit
 
 enum AppStoreScreenshot: String {
-    case switching, cues, audio, fullScreen = "full-screen", servers
+    case switching, cues, audio, disconnected, fullScreen = "full-screen", servers
 
     static let current = ProcessInfo.processInfo.environment["INCOMPANION_SCREENSHOT_SCENE"]
         .flatMap(AppStoreScreenshot.init(rawValue:))
@@ -25,6 +25,8 @@ enum AppStoreScreenshot: String {
             ["STANDBY", "INTRO", "WALK IN", "GO LIVE", "HOLD",
              "PREVIOUS", "NEXT", "TAKE", "REPLAY", "OUTRO",
              "SLIDES", "PLAYBACK", "LOWER 3RD", "HOUSE", "HOME"]
+        case .disconnected:
+            []
         case .audio:
             ["HOST", "GUEST 1", "GUEST 2", "PLAYBACK", "MUSIC",
              "MUTE 1", "MUTE 2", "MUTE 3", "DIM", "MONITOR",
@@ -42,6 +44,8 @@ enum AppStoreScreenshot: String {
             ["clock", "play.circle", "figure.walk", "antenna.radiowaves.left.and.right", "pause.fill",
              "backward.end.fill", "forward.end.fill", "play.fill", "arrow.counterclockwise", "stop.fill",
              "rectangle.stack", "play.rectangle", "rectangle.bottomthird.inset.filled", "lightbulb", "house"]
+        case .disconnected:
+            []
         case .audio:
             ["mic.fill", "mic.fill", "mic.fill", "play.rectangle", "music.note",
              "mic.slash", "mic.slash", "mic.slash", "speaker.wave.1", "headphones",
