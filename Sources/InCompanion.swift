@@ -223,25 +223,29 @@ struct SurfaceView: View {
                         }
                     }
                 }
-                if let reply = satellite.lastButtonReply {
-                    LabeledContent("Last button reply") {
-                        Text(reply).multilineTextAlignment(.trailing)
+                Section {
+                    if let error = satellite.error {
+                        Text(error).foregroundStyle(.secondary)
                     }
-                }
-                if let error = satellite.error {
-                    Text(error).foregroundStyle(.secondary)
-                }
-                Toggle("Keep Screen Awake", isOn: $awake)
-                if activeProfile != nil {
-                    Button("Disconnect", role: .destructive) {
-                        autoConnect = false
-                        disconnect()
-                        showServers = false
+                    Toggle("Keep Screen Awake", isOn: $awake)
+                    if activeProfile != nil {
+                        Button("Disconnect", role: .destructive) {
+                            autoConnect = false
+                            disconnect()
+                            showServers = false
+                        }
                     }
                 }
                 Section {
                     Text("Settings > Protocol > Enable Button Subscriptions API")
                     Text("Settings > General > Announce Companion on the network (mDNS/Bonjour)")
+                }
+                Section {
+                    LabeledContent("Last button reply") {
+                        Text(satellite.lastButtonReply ?? "No reply yet")
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.trailing)
+                    }
                 }
             }
             .navigationTitle("Companion Servers")
@@ -252,7 +256,7 @@ struct SurfaceView: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.large])
     }
 
     private func openServers() {
