@@ -13,12 +13,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: brew list xcodegen || brew install xcodegen
-      - name: Test Satellite protocol
+      - name: Test Satellite protocol and app access
         run: |
-          swiftc Sources/SatelliteProtocol.swift Sources/DeckLayout.swift Tests/SatelliteProtocolTests.swift -o "$RUNNER_TEMP/satellite-protocol-tests"
+          swiftc Sources/SatelliteProtocol.swift Sources/DeckLayout.swift Sources/CompanionAccessStatus.swift Tests/SatelliteProtocolTests.swift -o "$RUNNER_TEMP/satellite-protocol-tests"
           "$RUNNER_TEMP/satellite-protocol-tests"
       - run: python3 scripts/verify_app_icon.py
       - run: xcodegen generate
+      - name: Compile the App Store build
+        if: matrix.platform == 'iPhone'
+        run: xcodebuild -project In.Companion.xcodeproj -scheme InCompanion -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO -derivedDataPath "$RUNNER_TEMP/incompanion-release" build
       - run: xcodebuild -project In.Companion.xcodeproj -scheme InCompanion -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO SWIFT_ACTIVE_COMPILATION_CONDITIONS='DEBUG APP_STORE_SCREENSHOTS' -derivedDataPath "$RUNNER_TEMP/incompanion-build" build
       - name: Verify icon and metadata in the built app
         run: |
@@ -28,8 +31,8 @@ jobs:
           PLIST="$APP/Info.plist"
           test "$(/usr/libexec/PlistBuddy -c 'Print :NSBonjourServices:0' "$PLIST")" = "_comp-sat-ws._tcp"
           /usr/libexec/PlistBuddy -c 'Print :NSLocalNetworkUsageDescription' "$PLIST"
-          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$PLIST")" = "1.0.0"
-          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$PLIST")" = "15"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$PLIST")" = "1.1.0"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$PLIST")" = "1000"
       - name: Capture App Store screenshots
         timeout-minutes: 18
         run: |
@@ -52,6 +55,6 @@ jobs:
           merge-multiple: true
       - uses: actions/upload-artifact@v4
         with:
-          name: In.Companion-v26.11.29.04-App-Store-Screenshots
+          name: In.Companion-v26.12.20.01-App-Store-Screenshots
           path: screenshots
           if-no-files-found: error

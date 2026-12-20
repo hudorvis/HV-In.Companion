@@ -33,7 +33,7 @@ workflows:
           : "${APP_STORE_APPLE_ID:?Missing numeric App Store Connect Apple ID}"
           LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID")
           NEXT=$(( ${LATEST:-0} + 1 ))
-          if [ "$NEXT" -lt 14 ]; then NEXT=14; fi
+          if [ "$NEXT" -lt 1000 ]; then NEXT=1000; fi
           agvtool new-version -all "$NEXT"
       - name: Apply signing profiles
         script: xcode-project use-profiles

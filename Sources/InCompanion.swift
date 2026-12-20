@@ -3,13 +3,16 @@ import UIKit
 
 @main struct InCompanionApp: App {
     var body: some Scene {
-        WindowGroup { SurfaceView().preferredColorScheme(.dark) }
+        WindowGroup { CompanionAccessView().preferredColorScheme(.dark) }
     }
 }
 
 @MainActor
 struct SurfaceView: View {
     private static let cornerSize: CGFloat = 44
+
+    let trialEnd: Date?
+    let allowsNewPress: () -> Bool
 
     @StateObject private var satellite = Satellite()
     @StateObject private var discovery = CompanionDiscovery()
@@ -68,7 +71,8 @@ struct SurfaceView: View {
                                             enabled: satellite.inputReady && !showServers && phase == .active,
                                             down: satellite.held.contains(index) || satellite.remoteHeld.contains(index),
                                             haptics: haptics, title: "Companion key \(row + 1), \(column + 1)") { down in
-                                        satellite.press(index, down)
+                                        guard !down || allowsNewPress() else { return false }
+                                        return satellite.press(index, down)
                                     }
                                     .frame(width: grid.side, height: grid.side)
                                 }
@@ -228,6 +232,12 @@ struct SurfaceView: View {
                         Text(error).foregroundStyle(.secondary)
                     }
                     Toggle("Keep Screen Awake", isOn: $awake)
+                    if let trialEnd {
+                        LabeledContent("Trial ends") {
+                            Text(trialEnd.formatted(date: .abbreviated, time: .shortened))
+                                .multilineTextAlignment(.trailing)
+                        }
+                    }
                     if activeProfile != nil {
                         Button("Disconnect", role: .destructive) {
                             autoConnect = false

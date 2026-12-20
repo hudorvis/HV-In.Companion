@@ -1,4 +1,4 @@
-# In.Companion v26.11.29.04
+# In.Companion v26.12.20.01
 
 Native iPhone and iPad control surface for Bitfocus Companion 4.3 or later.
 
@@ -43,7 +43,7 @@ Press and release a key, then tap the status or server name. The **Last button r
 On macOS with Xcode and XcodeGen installed:
 
 ```sh
-swiftc Sources/SatelliteProtocol.swift Sources/DeckLayout.swift Tests/SatelliteProtocolTests.swift -o /tmp/incompanion-protocol-tests
+swiftc Sources/SatelliteProtocol.swift Sources/DeckLayout.swift Sources/CompanionAccessStatus.swift Tests/SatelliteProtocolTests.swift -o /tmp/incompanion-protocol-tests
 /tmp/incompanion-protocol-tests
 python3 scripts/verify_app_icon.py
 xcodegen generate
@@ -53,6 +53,19 @@ open In.Companion.xcodeproj
 GitHub Actions checks the protocol, saved-server matching and iOS Simulator compilation. Physical iPhone and iPad testing against a live Companion instance is required to verify Local Network permission, touch handling and end-to-end operation.
 
 Codemagic uses the `ios-release` workflow, App Store Connect integration `In.Sync`, Apple ID `6839444405` and bundle ID `au.h-v.in.companion`. Main branch pushes trigger builds. The workflow sets the build number, signs the IPA and uploads it to App Store Connect. Public review submission is disabled.
+
+## App Store trial and unlock
+
+For App Store version 1.1.0, create both products as non-consumable in-app purchases.
+
+| Product ID | Display name | Price |
+| --- | --- | --- |
+| `au.h-v.in.companion.trial` | 14-day Trial | Free |
+| `au.h-v.in.companion.full` | Full Access | One-time price in each storefront |
+
+Attach both products to the new app version for App Review. Test starting and restoring the trial, expiry, and restoring Full Access in the sandbox. StoreKit's original trial transaction date sets the expiry, including after reinstall. The app reads verified StoreKit history and uses the device clock between checks.
+
+Build 1000 is the first trial build. Production App Store acquisitions of earlier builds remain unlocked. Coordinate the approved 1.1.0 release and the Free app price in App Store Connect. Apple can propagate release and price changes at different times, so check the storefronts during the cutover. The sandbox uses a placeholder original build and does not represent earlier production purchases.
 
 ## App Store screenshots
 

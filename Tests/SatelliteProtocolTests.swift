@@ -13,7 +13,34 @@ struct SatelliteProtocolTests {
         testButtonReplies()
         testVerification()
         try testSavedServers()
-        print("Satellite protocol tests passed")
+        testAppAccess()
+        print("Satellite protocol and app access tests passed")
+    }
+
+    static func testAppAccess() {
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let beforeExpiry = start.addingTimeInterval(14 * 86_400 - 1)
+        let expiry = start.addingTimeInterval(14 * 86_400)
+
+        func status(at now: Date, build: String? = "1000", production: Bool = true,
+                    trialStart: Date? = nil, hasUnlock: Bool = false) -> CompanionAccessStatus {
+            .resolve(hasUnlock: hasUnlock, originalBuild: build, productionApp: production,
+                     trialStart: trialStart, now: now)
+        }
+
+        precondition(status(at: expiry, build: "999") == .unlocked)
+        precondition(status(at: expiry, build: "1000") == .ready)
+        precondition(status(at: expiry, build: "1.0", production: false) == .ready)
+        precondition(status(at: expiry, build: "15", production: false) == .ready)
+        precondition(status(at: expiry, build: nil) == .unavailable)
+        precondition(status(at: expiry, build: nil, hasUnlock: true) == .unlocked)
+        let activeTrial = status(at: beforeExpiry, trialStart: start)
+        precondition(activeTrial == .trial(until: expiry))
+        precondition(activeTrial.permitsControl(at: beforeExpiry))
+        precondition(!activeTrial.permitsControl(at: expiry))
+        precondition(status(at: expiry, trialStart: start) == .expired)
+        precondition(status(at: expiry, build: nil, trialStart: start) == .expired)
+        precondition(status(at: expiry, trialStart: start, hasUnlock: true) == .unlocked)
     }
 
     static func testFraming() throws {
