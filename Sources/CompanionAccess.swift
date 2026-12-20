@@ -1,5 +1,6 @@
+import Combine
+import Foundation
 import StoreKit
-import SwiftUI
 
 @MainActor
 final class CompanionAccess: ObservableObject {
@@ -17,13 +18,13 @@ final class CompanionAccess: ObservableObject {
 
     func run() async {
         async let initialRefresh: Void = refresh()
-        async let products: Void = loadProducts()
+        async let products: Void = loadInitialProducts()
         async let updates: Void = listenForUpdates()
         _ = await (initialRefresh, products, updates)
     }
 
     private func listenForUpdates() async {
-        for await result in Transaction.updates {
+        for await result in StoreKit.Transaction.updates {
             guard case .verified(let transaction) = result,
                   transaction.productID == Self.trialID || transaction.productID == Self.unlockID
             else { continue }
@@ -37,7 +38,7 @@ final class CompanionAccess: ObservableObject {
         let generation = refreshGeneration
         var hasUnlock = false
         var trialStart: Date?
-        for await result in Transaction.currentEntitlements {
+        for await result in StoreKit.Transaction.currentEntitlements {
             guard case .verified(let transaction) = result,
                   transaction.productType == .nonConsumable,
                   transaction.revocationDate == nil else { continue }
@@ -93,34 +94,59 @@ final class CompanionAccess: ObservableObject {
         }
     }
 
-    func loadProducts() async {
-        do {
-            let products = try await Product.products(for: [Self.trialID, Self.unlockID])
-            trialProduct = products.first { $0.id == Self.trialID && $0.type == .nonConsumable }
-            unlockProduct = products.first { $0.id == Self.unlockID && $0.type == .nonConsumable }
-        } catch {
-            message = "The App Store is unavailable. Please try again."
-        }
+    var canStartTrial: Bool {
+        status == .ready && trialProduct?.price == .zero && unlockProduct != nil
     }
 
-    func purchase(_ product: Product) async {
-        guard !busy else { return }
-        switch product.id {
-        case Self.trialID:
-            guard status == .ready, product.price == .zero, unlockProduct != nil else { return }
-        case Self.unlockID:
-            guard status == .ready || status == .expired else { return }
-        default:
-            return
-        }
+    private func loadInitialProducts() async {
+        try? await loadProducts()
+    }
+
+    private func loadProducts() async throws {
+        let products = try await Product.products(for: [Self.trialID, Self.unlockID])
+        trialProduct = products.first { $0.id == Self.trialID && $0.type == .nonConsumable }
+        unlockProduct = products.first { $0.id == Self.unlockID && $0.type == .nonConsumable }
+    }
+
+    func startTrial() async {
+        guard !busy, canStartTrial, let trialProduct else { return }
         busy = true
         message = nil
         defer { busy = false }
+        await purchase(trialProduct)
+    }
+
+    func purchaseApp() async {
+        guard !busy, status.canPurchaseApp else { return }
+        busy = true
+        message = nil
+        defer { busy = false }
+
+        if unlockProduct == nil {
+            do {
+                try await loadProducts()
+            } catch {
+                message = "Couldn’t connect to the App Store. Please try again."
+                return
+            }
+        }
+
+        guard status.canPurchaseApp else { return }
+        guard let unlockProduct else {
+            message = "Full Access is unavailable from the App Store right now."
+            return
+        }
+        await purchase(unlockProduct)
+    }
+
+    private func purchase(_ product: Product) async {
         do {
             switch try await product.purchase() {
             case .success(let result):
                 guard case .verified(let transaction) = result,
-                      transaction.productID == product.id else {
+                      transaction.productID == product.id,
+                      transaction.productType == .nonConsumable,
+                      transaction.revocationDate == nil else {
                     message = "The App Store transaction could not be verified."
                     return
                 }
@@ -145,16 +171,48 @@ final class CompanionAccess: ObservableObject {
         defer { busy = false }
         do {
             try await AppStore.sync()
-            await refresh()
-            if status == .unavailable {
-                _ = try? await AppTransaction.refresh()
-                await refresh()
+            await refreshStoreAccess()
+            switch status {
+            case .ready:
+                message = "No previous In.Companion purchase or trial was found."
+            case .expired:
+                message = "Your trial was restored and has already ended."
+            case .unavailable:
+                message = "The App Store couldn’t verify your access. Please try again."
+            default:
+                break
             }
-            await loadProducts()
-            if status == .ready { message = "No previous In.Companion purchase or trial was found." }
         } catch {
             message = "The App Store could not restore purchases. Please try again."
         }
     }
-}
 
+    func retryStore() async {
+        guard !busy else { return }
+        busy = true
+        message = nil
+        defer { busy = false }
+
+        await refreshStoreAccess()
+        do {
+            try await loadProducts()
+            if status == .unavailable {
+                message = "The App Store couldn’t verify your access. Please try again."
+            } else if status.canPurchaseApp && unlockProduct == nil {
+                message = "Full Access is unavailable from the App Store right now."
+            } else if status == .ready && !canStartTrial {
+                message = "The free trial is unavailable from the App Store right now."
+            }
+        } catch {
+            message = "Couldn’t connect to the App Store. Please try again."
+        }
+    }
+
+    private func refreshStoreAccess() async {
+        await refresh()
+        if status == .unavailable {
+            _ = try? await AppTransaction.refresh()
+            await refresh()
+        }
+    }
+}

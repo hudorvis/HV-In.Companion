@@ -1,4 +1,4 @@
-# In.Companion v26.12.20.01
+# In.Companion v26.12.20.02
 
 Native iPhone and iPad control surface for Bitfocus Companion 4.3 or later.
 
@@ -63,7 +63,7 @@ For App Store version 1.1.0, create both products as non-consumable in-app purch
 | `au.h-v.in.companion.trial` | 14-day Trial | Free |
 | `au.h-v.in.companion.full` | Full Access | One-time price in each storefront |
 
-Attach both products to the new app version for App Review. Test starting and restoring the trial, expiry, and restoring Full Access in the sandbox. StoreKit's original trial transaction date sets the expiry, including after reinstall. The app reads verified StoreKit history and uses the device clock between checks.
+Attach both products to the new app version for App Review. Test starting and restoring the trial, expiry, and restoring Full Access in the sandbox. StoreKit's original trial transaction date sets the expiry, including after reinstall. The expiry screen offers **Purchase App**, **Restore Purchase**, and **Retry App Store**. If the unlock is temporarily unavailable, **Purchase App** retries the product lookup and displays a message if it remains unavailable. The app reads verified StoreKit history and uses the device clock between checks.
 
 Build 1000 is the first trial build. Production App Store acquisitions of earlier builds remain unlocked. Coordinate the approved 1.1.0 release and the Free app price in App Store Connect. Apple can propagate release and price changes at different times, so check the storefronts during the cutover. The sandbox uses a placeholder original build and does not represent earlier production purchases.
 

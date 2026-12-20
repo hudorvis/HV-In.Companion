@@ -39,6 +39,11 @@ struct SatelliteProtocolTests {
         precondition(activeTrial.permitsControl(at: beforeExpiry))
         precondition(!activeTrial.permitsControl(at: expiry))
         precondition(status(at: expiry, trialStart: start) == .expired)
+        precondition(status(at: expiry, trialStart: start).canPurchaseApp)
+        precondition(status(at: expiry).canPurchaseApp)
+        precondition(!activeTrial.canPurchaseApp)
+        precondition(!status(at: expiry, build: nil).canPurchaseApp)
+        precondition(!status(at: expiry, hasUnlock: true).canPurchaseApp)
         precondition(status(at: expiry, build: nil, trialStart: start) == .expired)
         precondition(status(at: expiry, trialStart: start, hasUnlock: true) == .unlocked)
     }

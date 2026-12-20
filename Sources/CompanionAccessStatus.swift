@@ -25,6 +25,10 @@ enum CompanionAccessStatus: Equatable {
         return originalBuild == nil ? .unavailable : .ready
     }
 
+    var canPurchaseApp: Bool {
+        self == .ready || self == .expired
+    }
+
     var trialEnd: Date? {
         if case .trial(let end) = self { return end }
         return nil

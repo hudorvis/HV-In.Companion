@@ -18,7 +18,7 @@ struct CompanionAccessView: View {
     }
 
     private var gatedContent: some View {
-        Group {
+        ZStack {
             switch access.status {
             case .unlocked, .trial:
                 SurfaceView(trialEnd: access.status.trialEnd, allowsNewPress: { access.permitsControl() })
@@ -58,30 +58,20 @@ struct CompanionAccessView: View {
                     Text("Connect to Bitfocus Companion, trigger cues and see live button feedback. Connection and button control lock when the trial ends.")
                 }
 
-                if let full = access.unlockProduct, access.status != .unavailable {
+                if let full = access.unlockProduct, access.status.canPurchaseApp {
                     Text("Full access is a one-time purchase of \(full.displayPrice). The trial never charges automatically.")
-                    if access.status == .ready, let trial = access.trialProduct, trial.price == .zero {
-                        Button("Start Free Trial") { Task { await access.purchase(trial) } }
-                            .buttonStyle(.borderedProminent)
-                            .tint(.yellow)
-                            .foregroundStyle(.black)
-                    }
-                    Button("Unlock In.Companion · \(full.displayPrice)") {
-                        Task { await access.purchase(full) }
-                    }
-                    .buttonStyle(.bordered)
                 }
-
-                Button("Restore Purchases") { Task { await access.restore() } }
-                if access.unlockProduct == nil || access.status == .unavailable ||
-                    (access.status == .ready && access.trialProduct?.price != .zero) {
-                    Button("Retry App Store") {
-                        Task {
-                            await access.refresh()
-                            await access.loadProducts()
-                        }
-                    }
+                if access.canStartTrial {
+                    Button("Start Free Trial") { Task { await access.startTrial() } }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.yellow)
                 }
+                if access.status.canPurchaseApp {
+                    Button("Purchase App") { Task { await access.purchaseApp() } }
+                        .buttonStyle(.borderedProminent)
+                }
+                Button("Restore Purchase") { Task { await access.restore() } }
+                Button("Retry App Store") { Task { await access.retryStore() } }
                 if access.busy { ProgressView() }
                 if let message = access.message {
                     Text(message).font(.footnote).foregroundStyle(.secondary)
