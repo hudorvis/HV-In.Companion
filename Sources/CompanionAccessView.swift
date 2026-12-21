@@ -39,6 +39,12 @@ struct CompanionAccessView: View {
         }
     }
 
+    private var storeDetails: String {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "—"
+        return "In.Companion \(version) (\(build))\n\(access.appPurchaseDetails)\n\(access.catalogDetails)"
+    }
+
     private var purchaseScreen: some View {
         ScrollView {
             VStack(spacing: 18) {
@@ -61,7 +67,7 @@ struct CompanionAccessView: View {
                 if let full = access.unlockProduct, access.status.canPurchaseApp {
                     Text("Full access is a one-time purchase of \(full.displayPrice). The trial never charges automatically.")
                 }
-                if access.canStartTrial {
+                if access.status == .ready {
                     Button("Start Free Trial") { Task { await access.startTrial() } }
                         .buttonStyle(.borderedProminent)
                         .tint(.yellow)
@@ -73,6 +79,17 @@ struct CompanionAccessView: View {
                 Button("Restore Purchase") { Task { await access.restore() } }
                 Button("Retry App Store") { Task { await access.retryStore() } }
                 if access.busy { ProgressView() }
+                DisclosureGroup("App Store details") {
+                    Text(storeDetails)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.leading)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.top, 8)
+                }
+                .font(.footnote)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 if let message = access.message {
                     Text(message).font(.footnote).foregroundStyle(.secondary)
                 }

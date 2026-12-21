@@ -1,4 +1,4 @@
-# In.Companion v26.12.20.02
+# In.Companion v26.12.21.01
 
 Native iPhone and iPad control surface for Bitfocus Companion 4.3 or later.
 
@@ -56,7 +56,7 @@ Codemagic uses the `ios-release` workflow, App Store Connect integration `In.Syn
 
 ## App Store trial and unlock
 
-For App Store version 1.1.0, create both products as non-consumable in-app purchases.
+Both products must be non-consumable in-app purchases in App Store Connect.
 
 | Product ID | Display name | Price |
 | --- | --- | --- |
@@ -65,7 +65,7 @@ For App Store version 1.1.0, create both products as non-consumable in-app purch
 
 Attach both products to the new app version for App Review. Test starting and restoring the trial, expiry, and restoring Full Access in the sandbox. StoreKit's original trial transaction date sets the expiry, including after reinstall. The expiry screen offers **Purchase App**, **Restore Purchase**, and **Retry App Store**. If the unlock is temporarily unavailable, **Purchase App** retries the product lookup and displays a message if it remains unavailable. The app reads verified StoreKit history and uses the device clock between checks.
 
-Build 1000 is the first trial build. Production App Store acquisitions of earlier builds remain unlocked. Coordinate the approved 1.1.0 release and the Free app price in App Store Connect. Apple can propagate release and price changes at different times, so check the storefronts during the cutover. The sandbox uses a placeholder original build and does not represent earlier production purchases.
+Build 1000 is the first trial build. Production App Store acquisitions of earlier builds remain unlocked. The free-download model was introduced in 1.1.0. The App Store details panel reports the installed build, app purchase environment and whether Apple resolved each requested Product ID. The sandbox uses a placeholder original build and does not represent earlier production purchases.
 
 ## App Store screenshots
 

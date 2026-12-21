@@ -12,8 +12,11 @@ final class CompanionAccess: ObservableObject {
     @Published private(set) var unlockProduct: Product?
     @Published private(set) var busy = false
     @Published private(set) var message: String?
+    @Published private(set) var catalogDetails = "Checking the App Store…"
+    @Published private(set) var appPurchaseDetails = "Checking App Store purchase history…"
 
     private var refreshGeneration = 0
+    private var catalogGeneration = 0
     private var latestObservedDate = Date.distantPast
 
     func run() async {
@@ -56,13 +59,16 @@ final class CompanionAccess: ObservableObject {
 
         var appBuild: String?
         var productionApp = false
+        var purchaseDetails = hasUnlock ? "Full Access verified." : "App purchase could not be verified."
         if !hasUnlock, let activation = try? await AppTransaction.shared,
            case .verified(let appTransaction) = activation {
             appBuild = appTransaction.originalAppVersion
             productionApp = appTransaction.environment == .production
+            purchaseDetails = "\(String(describing: appTransaction.environment)) · Original app build \(appTransaction.originalAppVersion)"
         }
 
         guard generation == refreshGeneration, !Task.isCancelled else { return }
+        appPurchaseDetails = purchaseDetails
         status = CompanionAccessStatus.resolve(
             hasUnlock: hasUnlock, originalBuild: appBuild, productionApp: productionApp,
             trialStart: trialStart, now: observedNow
@@ -94,8 +100,8 @@ final class CompanionAccess: ObservableObject {
         }
     }
 
-    var canStartTrial: Bool {
-        status == .ready && trialProduct?.price == .zero && unlockProduct != nil
+    private var trialProductsAreValid: Bool {
+        trialProduct?.price == .zero && unlockProduct != nil
     }
 
     private func loadInitialProducts() async {
@@ -103,17 +109,50 @@ final class CompanionAccess: ObservableObject {
     }
 
     private func loadProducts() async throws {
-        let products = try await Product.products(for: [Self.trialID, Self.unlockID])
-        trialProduct = products.first { $0.id == Self.trialID && $0.type == .nonConsumable }
-        unlockProduct = products.first { $0.id == Self.unlockID && $0.type == .nonConsumable }
+        catalogGeneration += 1
+        let generation = catalogGeneration
+        do {
+            let products = try await Product.products(for: [Self.trialID, Self.unlockID])
+            guard generation == catalogGeneration, !Task.isCancelled else { return }
+            trialProduct = products.first { $0.id == Self.trialID && $0.type == .nonConsumable }
+            unlockProduct = products.first { $0.id == Self.unlockID && $0.type == .nonConsumable }
+            catalogDetails = [Self.trialID, Self.unlockID].map { id in
+                guard let product = products.first(where: { $0.id == id }) else {
+                    return "\(id) · Apple didn’t return this product"
+                }
+                let type = product.type == .nonConsumable ? "Non-consumable" : "Unexpected product type"
+                return "\(id) · \(type) · \(product.displayPrice)"
+            }.joined(separator: "\n")
+        } catch {
+            if generation == catalogGeneration, !Task.isCancelled {
+                let error = error as NSError
+                catalogDetails = "App Store product request failed (\(error.domain) \(error.code))."
+            }
+            throw error
+        }
     }
 
     func startTrial() async {
-        guard !busy, canStartTrial, let trialProduct else { return }
+        guard !busy, status == .ready else { return }
         busy = true
         message = nil
         defer { busy = false }
-        await purchase(trialProduct)
+
+        if !trialProductsAreValid {
+            do {
+                try await loadProducts()
+                guard status == .ready else { return }
+                // Let users read the newly loaded Full Access price before starting.
+                message = trialProductsAreValid
+                    ? "The price has loaded. Tap Start Free Trial to continue."
+                    : "The App Store hasn’t provided a free trial and Full Access price yet."
+            } catch {
+                message = "Couldn’t connect to the App Store. Please try again."
+            }
+            return
+        }
+
+        if let trialProduct { await purchase(trialProduct) }
     }
 
     func purchaseApp() async {
@@ -172,6 +211,7 @@ final class CompanionAccess: ObservableObject {
         do {
             try await AppStore.sync()
             await refreshStoreAccess()
+            if status.canPurchaseApp { try? await loadProducts() }
             switch status {
             case .ready:
                 message = "No previous In.Companion purchase or trial was found."
@@ -200,7 +240,7 @@ final class CompanionAccess: ObservableObject {
                 message = "The App Store couldn’t verify your access. Please try again."
             } else if status.canPurchaseApp && unlockProduct == nil {
                 message = "Full Access is unavailable from the App Store right now."
-            } else if status == .ready && !canStartTrial {
+            } else if status == .ready && !trialProductsAreValid {
                 message = "The free trial is unavailable from the App Store right now."
             }
         } catch {
